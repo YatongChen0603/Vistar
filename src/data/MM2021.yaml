@@ -1,0 +1,248 @@
+# data paths
+pretrain_index_file: /home/chenyatong/code/MM2021/train_index.txt
+
+label_file: /home/chenyatong/code/ego4d_data/label.pt
+
+sample_path: /tp-hl/chris.hu2_share/datasets/smart_suspension/
+sample_folders: ['chest', 'imu']
+
+cross_modal_retrieval:
+  num_classes: 36
+  train_index_file: /home/chenyatong/code/MM2021/train_index.txt
+  val_index_file: /home/chenyatong/code/MM2021/val_index.txt
+  test_index_file: /home/chenyatong/code/MM2021/val_index.txt
+
+subject_classification:
+  num_classes: 20
+  train_index_file: /home/chenyatong/code/MM2021/random_train_index.txt
+  val_index_file: /home/chenyatong/code/MM2021/random_val_index.txt
+  test_index_file: /home/chenyatong/code/MM2021/random_val_index.txt
+  zeroshot_index_file:  /home/chenyatong/code/MM2021/random_val_index.txt
+
+scene_classification:
+  num_classes: 4
+  train_index_file: /home/chenyatong/code/MM2021/random_train_index.txt
+  val_index_file: /home/chenyatong/code/MM2021/random_val_index.txt
+  test_index_file: /home/chenyatong/code/MM2021/random_val_index.txt
+  zeroshot_index_file:  /home/chenyatong/code/MM2021/random_val_index.txt
+num_location: 1
+location_names: ["chest"]
+
+num_sensors: 1
+modality_names: ["imu"]
+
+num_segments: 24
+
+loc_modalities:
+  chest: ["imu"]
+loc_mod_in_freq_channels:
+  chest:
+    imu: 12
+loc_mod_in_time_channels:
+  chest:
+    imu: 8
+loc_mod_spectrum_len:
+  chest:
+    imu: 20
+
+# feature_length->fc_dim->CLIP:emd_dim
+video:
+  location_names: ["chest"]
+  modality_names: ["cls", "temp"]
+  mlp_lr: 0.001
+  num_frames:
+    chest: 40
+  img_size:
+    chest: [448, 448]
+  in_channels:
+    chest: 3
+  feature_length:
+    cls: 3584
+    temp: 3584
+  fc_dim: 512
+
+
+text:
+  location_names: ["chest"]
+  modality_names: ["cls", "temp"]
+  max_segments: 12
+  mlp_lr: 0.001
+  in_channels:
+    chest: 1
+  feature_length:
+    cls: 3584
+    temp: 3584
+  fc_dim: 512
+
+
+TransformerV4:
+  dropout_ratio: 0.2
+  drop_path_rate: 0.1
+  attn_drop_rate: 0.2
+  # loc mod freq feature
+  in_stride:
+    imu: 1
+  # single modality
+  time_freq_out_channels: 32
+  time_freq_head_num: 4
+  time_freq_block_num:
+    imu: [2, 2, 4]
+  # modality fusion
+  mod_out_channels: 64
+  mod_head_num: 4
+  mod_block_num: 2
+  # location fusion
+  loc_out_channels: 64 # loc_out_channels == mod_out_channels
+  loc_head_num: 4
+  loc_block_num: 2
+  # SwinTransformer configs
+  window_size:
+    imu: [3, 5]
+  mlp_ratio: 2.
+  qkv_bias: True
+  APE: False
+  patch_norm: True
+  patch_size:
+    freq:
+      imu: [1, 2]
+  # FC layer
+  fc_dim: 64
+  pretrained_head: None
+  # Optimizer config
+  optimizer:
+    name: "AdamW"
+    start_lr: 0.001
+    warmup_lr: 0.000001
+    min_lr: 0.0000001
+    clip_grad: 5.0
+    weight_decay: 0.05
+  # LR scheduler
+  lr_scheduler:
+    name: "cosine"
+    warmup_prefix: True
+    warmup_epochs: 0
+    train_epochs: 500
+    start_epoch: 0
+    decay_epochs: 100
+    decay_rate: 0.2
+  # Data Augmenters:
+  random_augmenters:
+    time_augmenters: ["no"]
+    freq_augmenters: ["no"]
+  fixed_augmenters:
+    time_augmenters: ["mixup"]
+    freq_augmenters: ["phase_shift"]
+
+seq_len: 4
+
+
+CLIP:
+  #MOCO
+  fc_dim: 64
+  momentum: 0.99
+  #FOCAL
+  ranking_margin: 0.0
+  inter_rank_margin: 1
+  intra_rank_margin: 0.05
+  shared_contrastive_loss_weight: 1
+  private_contrastive_loss_weight: 1
+  orthogonal_loss_weight: 3
+  rank_loss_weight: 5
+
+  #CLIP
+  geo_loss_weight: 1
+  imu_text_loss_weight: 1
+  imu_video_loss_weight: 1
+  video_text_loss_weight: 1
+  emb_dim: 512
+  temperature: 0.7
+  pretrain_optimizer:
+    name: "AdamW"
+    start_lr: 0.001
+    warmup_lr: 0.000001
+    min_lr: 0.0000001
+    clip_grad: 5.0
+    weight_decay: 0.05
+  pretrain_lr_scheduler:
+    name: "cosine"
+    warmup_prefix: True
+    warmup_epochs: 0
+    train_epochs: 500
+    start_epoch: 0
+    decay_epochs: 100
+    decay_rate: 0.2
+  finetune_optimizer:
+    name: "AdamW"
+    start_lr: 0.001
+    warmup_lr: 0.000001
+    min_lr: 0.000001
+    clip_grad: 5.0
+    weight_decay: 0.5
+    decay_rate: 0.2
+  finetune_lr_scheduler:
+    name: "cosine"
+    warmup_prefix: True
+    warmup_epochs: 0
+    train_epochs: 200
+    start_epoch: 0
+    decay_epochs: 50
+    decay_rate: 0.2
+  random_augmenters:
+    time_augmenters: ["mixup"]
+    freq_augmenters: ["phase_shift"]
+
+# ------------------------------------------- Data Augmenter Configs ------------------------------------------
+# Mixup config
+mixup:
+        mixup_alpha: 1.0
+        cutmix_alpha: 1.0
+        cutmix_minmax: null
+        prob: 1.0
+        switch_prob: 0.75
+        mode: 'random_batch'
+        label_smoothing: 0
+        num_classes: 53
+
+jitter:
+        std_in_percent: 0.2
+        prob: 0.5
+
+rotation:
+        angles: [90, 180, 270]
+
+permutation:
+        prob: 0.5
+
+scaling:
+        prob: 0.5
+        std: 0.2
+
+time_warp:
+        prob: 0.5
+        magnitude: 0.2
+        order: 6
+
+mag_warp:
+        prob: 0.5
+        magnitude: 0.05
+        order: 4
+
+negation:
+        prob: 0.5
+
+channel_shuffle:
+        prob: 0.5
+
+freq_mask:
+        prob: 0.5
+        mask_ratio: 0.3
+
+time_mask:
+        prob: 0.5
+        mask_ratio: 0.3
+
+phase_shift:
+        prob: 0.5
+
+horizontal_flip:
+        prob: 0.5
